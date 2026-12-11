@@ -1,10 +1,13 @@
 package com.library.ui;
 
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import com.library.service.Library;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import com.library.model.Book;
+import com.library.model.EBook;
 import com.library.model.Borrowable;
 import com.library.model.LibraryItem;
 import java.util.ArrayList;
@@ -85,7 +88,7 @@ public class MainFrame extends JFrame {
         return south;
     }
     private void refreshTable() {
-        showItems(library.getAll());
+        showItems(library.search(searchField.getText()));
     }
     private void showItems(ArrayList<LibraryItem> items) {
         tableModel.setRowCount(0);
@@ -110,19 +113,34 @@ public class MainFrame extends JFrame {
     }
     private void setupListeners() {
         addButton.addActionListener(e -> addItem());
+        editButton.addActionListener(e -> editItem());
+        deleteButton.addActionListener(e -> deleteItem());
+        searchButton.addActionListener(e -> searchItems());
+        searchField.addActionListener(e -> searchItems());
+        clearButton.addActionListener(e -> clearSearch());
+        borrowButton.addActionListener(e -> borrowItem());
+        returnButton.addActionListener(e -> returnItem());
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                fillFormFromSelection();
+            }
+        });
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && table.rowAtPoint(e.getPoint()) != -1) {
+                    showDetails();
+                }
+            }
+        });
     }
     private void addItem() {
         String title = titleField.getText().trim();
         String author = authorField.getText().trim();
-        String yearText = yearField.getText().trim();
         String genre = (String) genreCombo.getSelectedItem();
 
-        int year;
-
-        try {
-            year = Integer.parseInt(yearText);
-        } catch (NumberFormatException ex) {
-            showError("Year must be a whole number (for example 1967).");
+        Integer year = readYear();
+        if (year == null) {
             return;
         }
         try {
@@ -132,6 +150,7 @@ public class MainFrame extends JFrame {
             showError(ex.getMessage());
             return;
         }
+        searchField.setText("");
         refreshTable();
         clearForm();
     }
@@ -144,5 +163,162 @@ public class MainFrame extends JFrame {
     }
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message, "Invalid Input", JOptionPane.ERROR_MESSAGE);
+    }
+    private LibraryItem getSelectedItem() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a row first.",
+                    "No Selection", JOptionPane.INFORMATION_MESSAGE);
+            return null;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        int id = (int) tableModel.getValueAt(modelRow, 0);
+        return library.getById(id);
+    }
+    private void fillFormFromSelection() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow == -1) {
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        int id = (int) tableModel.getValueAt(modelRow, 0);
+        LibraryItem item = library.getById(id);
+        if (item == null) {
+            return;
+        }
+        titleField.setText(item.getTitle());
+        yearField.setText(String.valueOf(item.getYear()));
+        if (item instanceof Book) {
+            Book book = (Book) item;
+            authorField.setText(book.getAuthor());
+            genreCombo.setSelectedItem(book.getGenre());
+        } else {
+            authorField.setText("");
+        }
+    }
+    private void editItem() {
+        LibraryItem selected = getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        Integer year = readYear();
+        if (year == null) {
+            return;
+        }
+        try {
+            boolean updated = library.update(selected.getId(),
+                    titleField.getText().trim(), year,
+                    authorField.getText().trim(),
+                    (String) genreCombo.getSelectedItem());
+            if (!updated) {
+                showError("Only books can be edited with this form.");
+                return;
+            }
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
+        }
+        refreshTable();
+        clearForm();
+    }
+    private void deleteItem() {
+        LibraryItem selected = getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Delete \"" + selected.getTitle() + "\"?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (choice == JOptionPane.YES_OPTION) {
+            library.remove(selected.getId());
+            refreshTable();
+            clearForm();
+        }
+    }
+    private void searchItems() {
+        refreshTable();
+
+        String keyword = searchField.getText().trim();
+        if (tableModel.getRowCount() == 0 && !keyword.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "No items match \"" + keyword + "\".",
+                    "No Results", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+    private void clearSearch() {
+        searchField.setText("");
+        refreshTable();
+    }
+    private void borrowItem() {
+        LibraryItem selected = getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        if (!(selected instanceof Borrowable)) {
+            JOptionPane.showMessageDialog(this,
+                    "\"" + selected.getTitle() + "\" cannot be borrowed.",
+                    "Not Borrowable", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Borrowable item = (Borrowable) selected;
+        if (item.isBorrowed()) {
+            JOptionPane.showMessageDialog(this,
+                    "\"" + selected.getTitle() + "\" is already borrowed.",
+                    "Already Borrowed", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String name = JOptionPane.showInputDialog(this,
+                "Borrower's name:", "Borrow Item", JOptionPane.QUESTION_MESSAGE);
+        if (name == null) {
+            return;
+        }
+        try {
+            item.borrow(name);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            showError(ex.getMessage());
+            return;
+        }
+        refreshTable();
+        clearForm();
+    }
+    private void returnItem() {
+        LibraryItem selected = getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        if (!(selected instanceof Borrowable)) {
+            JOptionPane.showMessageDialog(this,
+                    "\"" + selected.getTitle() + "\" cannot be borrowed or returned.",
+                    "Not Borrowable", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Borrowable item = (Borrowable) selected;
+        if (!item.isBorrowed()) {
+            JOptionPane.showMessageDialog(this,
+                    "\"" + selected.getTitle() + "\" is not currently borrowed.",
+                    "Not Borrowed", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        item.returnItem();
+        refreshTable();
+        clearForm();
+    }
+    private void showDetails() {
+        LibraryItem item = getSelectedItem();
+        if (item == null) {
+            return;
+        }
+        JOptionPane.showMessageDialog(this, item.getDetails(),
+                "Item Details", JOptionPane.INFORMATION_MESSAGE);
+    }
+    private Integer readYear() {
+        try {
+            return Integer.parseInt(yearField.getText().trim());
+        } catch (NumberFormatException ex) {
+            showError("Year must be a whole number (for example 1999).");
+            return null;
+        }
     }
 }
