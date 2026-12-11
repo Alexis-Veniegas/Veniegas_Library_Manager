@@ -50,6 +50,7 @@ public class MainFrame extends JFrame {
         add(buildFormPanel(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(buildButtonPanel(), BorderLayout.SOUTH);
+        setupListeners();
         refreshTable();
     }
     private JPanel buildFormPanel() {
@@ -106,5 +107,42 @@ public class MainFrame extends JFrame {
         }
         return new Object[]{item.getId(), item.getTitle(), author,
                 item.getYear(), genre, status};
+    }
+    private void setupListeners() {
+        addButton.addActionListener(e -> addItem());
+    }
+    private void addItem() {
+        String title = titleField.getText().trim();
+        String author = authorField.getText().trim();
+        String yearText = yearField.getText().trim();
+        String genre = (String) genreCombo.getSelectedItem();
+
+        int year;
+
+        try {
+            year = Integer.parseInt(yearText);
+        } catch (NumberFormatException ex) {
+            showError("Year must be a whole number (for example 1967).");
+            return;
+        }
+        try {
+            Book book = new Book(title, year, author, genre);
+            library.add(book);
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
+        }
+        refreshTable();
+        clearForm();
+    }
+    private void clearForm() {
+        titleField.setText("");
+        authorField.setText("");
+        yearField.setText("");
+        genreCombo.setSelectedIndex(0);
+        titleField.requestFocus();
+    }
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Invalid Input", JOptionPane.ERROR_MESSAGE);
     }
 }
