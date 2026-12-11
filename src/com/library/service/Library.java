@@ -1,0 +1,80 @@
+package com.library.service;
+
+import com.library.model.Book;
+import com.library.model.LibraryItem;
+
+import java.util.ArrayList;
+
+public class Library {
+
+    private final ArrayList<LibraryItem> items = new ArrayList<>();
+
+    public void add(LibraryItem item) {
+        if (item == null) {
+            throw new IllegalArgumentException("Item cannot be null.");
+        }
+        items.add(item);
+    }
+
+    public boolean remove(int id) {
+        return items.removeIf(item -> item.getId() == id);
+    }
+
+    public LibraryItem getById(int id) {
+        for (LibraryItem item : items) {
+            if (item.getId() == id) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    public boolean update(int id, String title, int year, String author, String genre) {
+        LibraryItem found = getById(id);
+        if (!(found instanceof Book)) {
+            return false;
+        }
+        Book book = (Book) found;
+
+        String oldTitle = book.getTitle();
+        int oldYear = book.getYear();
+        String oldAuthor = book.getAuthor();
+        String oldGenre = book.getGenre();
+
+        try {
+            book.setTitle(title);
+            book.setYear(year);
+            book.setAuthor(author);
+            book.setGenre(genre);
+        } catch (IllegalArgumentException e) {
+            book.setTitle(oldTitle);
+            book.setYear(oldYear);
+            book.setAuthor(oldAuthor);
+            book.setGenre(oldGenre);
+            throw e;
+        }
+        return true;
+    }
+
+    public ArrayList<LibraryItem> getAll() {
+        return new ArrayList<>(items);
+    }
+
+    public ArrayList<LibraryItem> search(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getAll();
+        }
+        String k = keyword.trim().toLowerCase();
+        ArrayList<LibraryItem> results = new ArrayList<>();
+        for (LibraryItem item : items) {
+            boolean match = item.getTitle().toLowerCase().contains(k);
+            if (!match && item instanceof Book) {
+                match = ((Book) item).getAuthor().toLowerCase().contains(k);
+            }
+            if (match) {
+                results.add(item);
+            }
+        }
+        return results;
+    }
+}
