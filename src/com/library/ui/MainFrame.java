@@ -4,6 +4,10 @@ import com.library.service.Library;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import com.library.model.Book;
+import com.library.model.Borrowable;
+import com.library.model.LibraryItem;
+import java.util.ArrayList;
 
 public class MainFrame extends JFrame {
     private final Library library = new Library();
@@ -46,6 +50,7 @@ public class MainFrame extends JFrame {
         add(buildFormPanel(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(buildButtonPanel(), BorderLayout.SOUTH);
+        refreshTable();
     }
     private JPanel buildFormPanel() {
         JPanel form = new JPanel(new GridLayout(4, 2, 5, 5));
@@ -77,5 +82,29 @@ public class MainFrame extends JFrame {
         south.add(actions);
         south.add(search);
         return south;
+    }
+    private void refreshTable() {
+        showItems(library.getAll());
+    }
+    private void showItems(ArrayList<LibraryItem> items) {
+        tableModel.setRowCount(0);
+        for (LibraryItem item : items) {
+            tableModel.addRow(toRow(item));
+        }
+    }
+    private Object[] toRow(LibraryItem item) {
+        String author = "-";
+        String genre = "-";
+        if (item instanceof Book) {
+            Book book = (Book) item;
+            author = book.getAuthor();
+            genre = book.getGenre();
+        }
+        String status = "-";
+        if (item instanceof Borrowable) {
+            status = ((Borrowable) item).isBorrowed() ? "Borrowed" : "Available";
+        }
+        return new Object[]{item.getId(), item.getTitle(), author,
+                item.getYear(), genre, status};
     }
 }
