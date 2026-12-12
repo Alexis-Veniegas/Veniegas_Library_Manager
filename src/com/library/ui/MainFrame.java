@@ -4,15 +4,18 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
+
 import com.library.service.Library;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+
 import com.library.model.Book;
 import com.library.model.EBook;
 import com.library.model.Borrowable;
 import com.library.model.LibraryItem;
 import com.library.service.LibraryStorage;
+
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.File;
 import java.io.IOException;
@@ -24,12 +27,15 @@ public class MainFrame extends JFrame {
     private final JTextField titleField = new JTextField();
     private final JTextField authorField = new JTextField();
     private final JTextField yearField = new JTextField();
+
     private final JComboBox<String> genreCombo = new JComboBox<>(new String[]{
             "Fiction", "Non-Fiction", "Sci-Fi", "Fantasy", "Mystery",
             "Romance", "Biography", "History", "Other"});
+
     private final JTextField fileSizeField = new JTextField();
     private final JTextField searchField = new JTextField(15);
     private JFileChooser fileChooser;
+
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new String[]{"ID", "Title", "Author", "Year", "Genre", "Status"}, 0) {
         @Override
@@ -37,6 +43,7 @@ public class MainFrame extends JFrame {
             return false;
         }
     };
+
     private final JTable table = new JTable(tableModel);
     private final JButton addButton = new JButton("Add");
     private final JButton editButton = new JButton("Edit");
@@ -66,6 +73,7 @@ public class MainFrame extends JFrame {
         updateFormForType();
         refreshTable();
     }
+
     private JPanel buildFormPanel() {
         JPanel form = new JPanel(new GridLayout(6, 2, 5, 5));
         form.setBorder(BorderFactory.createTitledBorder("Item Details"));
@@ -83,6 +91,7 @@ public class MainFrame extends JFrame {
         form.add(fileSizeField);
         return form;
     }
+
     private JPanel buildButtonPanel() {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
         actions.add(addButton);
@@ -101,6 +110,7 @@ public class MainFrame extends JFrame {
         south.add(search);
         return south;
     }
+
     private JMenuBar buildMenuBar() {
         JMenuBar menuBar = new JMenuBar();
         menuBar.setBorder(BorderFactory.createEmptyBorder(4, 5, 4, 10));
@@ -130,6 +140,7 @@ public class MainFrame extends JFrame {
         menuBar.add(fileMenu);
         return menuBar;
     }
+
     private JFileChooser getFileChooser() {
         if (fileChooser == null) {
             fileChooser = new JFileChooser();
@@ -224,6 +235,7 @@ public class MainFrame extends JFrame {
         JOptionPane.showMessageDialog(this, message, "Load Complete",
                 skipped > 0 ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
     }
+
     private String describeErrors(LibraryStorage.LoadResult result) {
         StringBuilder sb = new StringBuilder();
         ArrayList<String> errors = result.getErrors();
@@ -235,15 +247,18 @@ public class MainFrame extends JFrame {
         }
         return sb.toString().trim();
     }
+
     private void refreshTable() {
         showItems(library.search(searchField.getText()));
     }
+
     private void showItems(ArrayList<LibraryItem> items) {
         tableModel.setRowCount(0);
         for (LibraryItem item : items) {
             tableModel.addRow(toRow(item));
         }
     }
+
     private Object[] toRow(LibraryItem item) {
         String author = "-";
         String genre = "-";
@@ -263,6 +278,7 @@ public class MainFrame extends JFrame {
         return new Object[]{item.getId(), item.getTitle(), author,
                 item.getYear(), genre, status};
     }
+
     private void setupListeners() {
         addButton.addActionListener(e -> addItem());
         editButton.addActionListener(e -> editItem());
@@ -287,6 +303,7 @@ public class MainFrame extends JFrame {
             }
         });
     }
+
     private void addItem() {
         String title = titleField.getText().trim();
         String author = authorField.getText().trim();
@@ -315,6 +332,7 @@ public class MainFrame extends JFrame {
         refreshTable();
         clearForm();
     }
+
     private void clearForm() {
         titleField.setText("");
         authorField.setText("");
@@ -322,9 +340,11 @@ public class MainFrame extends JFrame {
         genreCombo.setSelectedIndex(0);
         titleField.requestFocus();
     }
+
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message, "Invalid Input", JOptionPane.ERROR_MESSAGE);
     }
+
     private LibraryItem getSelectedItem() {
         int viewRow = table.getSelectedRow();
         if (viewRow == -1) {
@@ -336,6 +356,7 @@ public class MainFrame extends JFrame {
         int id = (int) tableModel.getValueAt(modelRow, 0);
         return library.getById(id);
     }
+
     private void fillFormFromSelection() {
         int viewRow = table.getSelectedRow();
         if (viewRow == -1) {
@@ -362,6 +383,7 @@ public class MainFrame extends JFrame {
         titleField.setText(item.getTitle());
         yearField.setText(String.valueOf(item.getYear()));
     }
+
     private void selectGenre(String genre) {
         for (int i = 0; i < genreCombo.getItemCount(); i++) {
             if (genreCombo.getItemAt(i).equalsIgnoreCase(genre)) {
@@ -372,6 +394,7 @@ public class MainFrame extends JFrame {
         genreCombo.addItem(genre);
         genreCombo.setSelectedItem(genre);
     }
+
     private void editItem() {
         LibraryItem selected = getSelectedItem();
         if (selected == null) {
@@ -411,6 +434,7 @@ public class MainFrame extends JFrame {
         refreshTable();
         clearForm();
     }
+
     private void deleteItem() {
         LibraryItem selected = getSelectedItem();
         if (selected == null) {
@@ -427,6 +451,7 @@ public class MainFrame extends JFrame {
             clearForm();
         }
     }
+
     private void searchItems() {
         refreshTable();
 
@@ -437,10 +462,12 @@ public class MainFrame extends JFrame {
                     "No Results", JOptionPane.INFORMATION_MESSAGE);
         }
     }
+
     private void clearSearch() {
         searchField.setText("");
         refreshTable();
     }
+
     private void borrowItem() {
         LibraryItem selected = getSelectedItem();
         if (selected == null) {
@@ -473,6 +500,7 @@ public class MainFrame extends JFrame {
         refreshTable();
         clearForm();
     }
+
     private void returnItem() {
         LibraryItem selected = getSelectedItem();
         if (selected == null) {
@@ -495,6 +523,7 @@ public class MainFrame extends JFrame {
         refreshTable();
         clearForm();
     }
+
     private void showDetails() {
         LibraryItem item = getSelectedItem();
         if (item == null) {
@@ -503,9 +532,11 @@ public class MainFrame extends JFrame {
         JOptionPane.showMessageDialog(this, item.getDetails(),
                 "Item Details", JOptionPane.INFORMATION_MESSAGE);
     }
+
     private boolean isEBookSelected() {
         return "E-Book".equals(typeCombo.getSelectedItem());
     }
+
     private void updateFormForType() {
         boolean ebook = isEBookSelected();
         fileSizeField.setEnabled(ebook);
@@ -513,6 +544,7 @@ public class MainFrame extends JFrame {
             fileSizeField.setText("");
         }
     }
+
     private Double readFileSize() {
         try {
             return Double.parseDouble(fileSizeField.getText().trim());
@@ -521,6 +553,7 @@ public class MainFrame extends JFrame {
             return null;
         }
     }
+
     private Integer readYear() {
         try {
             return Integer.parseInt(yearField.getText().trim());

@@ -18,6 +18,7 @@ public class LibraryStorage {
 
     private LibraryStorage() {
     }
+
     public static class LoadResult {
         private final ArrayList<LibraryItem> items = new ArrayList<>();
         private final ArrayList<String> errors = new ArrayList<>();
@@ -30,6 +31,7 @@ public class LibraryStorage {
             return errors;
         }
     }
+
     public static void save(Library library, File file) throws IOException {
         try (BufferedWriter out = new BufferedWriter(
                 new FileWriter(file, StandardCharsets.UTF_8))) {
@@ -44,6 +46,7 @@ public class LibraryStorage {
             }
         }
     }
+
     public static LoadResult load(File file) throws IOException {
         LoadResult result = new LoadResult();
         try (Scanner in = new Scanner(file, StandardCharsets.UTF_8)) {
@@ -80,6 +83,7 @@ public class LibraryStorage {
                     String.valueOf(b.getYear()), quote(b.getAuthor()),
                     quote(b.getGenre()), "", quote(b.getBorrowerName()));
         }
+
         if (item instanceof EBook) {
             EBook e = (EBook) item;
             return String.join(",", "EBOOK", quote(e.getTitle()),
@@ -98,11 +102,13 @@ public class LibraryStorage {
         String type = f.get(0).trim().toUpperCase();
         String title = f.get(1);
         int year;
+
         try {
             year = Integer.parseInt(f.get(2).trim());
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Year is not a whole number.");
         }
+
         String author = f.get(3);
         String genre = f.get(4);
 
@@ -114,6 +120,7 @@ public class LibraryStorage {
             }
             return book;
         }
+
         if (type.equals("EBOOK")) {
             double size;
             try {
@@ -123,18 +130,23 @@ public class LibraryStorage {
             }
             return new EBook(title, year, author, genre, size);
         }
+
         throw new IllegalArgumentException("Unknown type \"" + f.get(0) + "\".");
     }
+
     private static String quote(String text) {
         String s = text.replace('\n', ' ').replace('\r', ' ');
+
         if (s.contains(",") || s.contains("\"")) {
             return "\"" + s.replace("\"", "\"\"") + "\"";
         }
         return s;
     }
     private static ArrayList<String> parseCsvLine(String line) {
+
         ArrayList<String> fields = new ArrayList<>();
         StringBuilder current = new StringBuilder();
+
         boolean inQuotes = false;
 
         for (int i = 0; i < line.length(); i++) {

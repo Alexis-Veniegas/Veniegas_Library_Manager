@@ -13,27 +13,33 @@ public class Book extends LibraryItem implements Borrowable {
         this.borrowed = false;
         this.borrowerName = "";
     }
+
     public String getAuthor() {
         return author;
     }
+
     public void setAuthor(String author) {
         if (author == null || author.trim().isEmpty()) {
             throw new IllegalArgumentException("Author cannot be empty.");
         }
         this.author = author.trim();
     }
+
     public String getGenre() {
         return genre;
     }
+
     public void setGenre(String genre) {
         if (genre == null || genre.trim().isEmpty()) {
             throw new IllegalArgumentException("Genre cannot be empty.");
         }
         this.genre = genre.trim();
     }
+
     public String getBorrowerName() {
         return borrowerName;
     }
+
     @Override
     public void borrow(String name) {
         if (borrowed) {
@@ -45,15 +51,18 @@ public class Book extends LibraryItem implements Borrowable {
         this.borrowed = true;
         this.borrowerName = name.trim();
     }
+
     @Override
     public void returnItem() {
         this.borrowed = false;
         this.borrowerName = "";
     }
+
     @Override
     public boolean isBorrowed() {
         return borrowed;
     }
+
     @Override
     public String getDetails() {
         String status = borrowed ? "Borrowed by " + borrowerName : "Available";
@@ -63,6 +72,7 @@ public class Book extends LibraryItem implements Borrowable {
                 + "\nGenre: " + genre
                 + "\nStatus: " + status;
     }
+
     @Override
     public String toString() {
         return super.toString() + " by " + author;

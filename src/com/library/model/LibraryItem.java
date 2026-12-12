@@ -13,21 +13,26 @@ public abstract class LibraryItem {
         setTitle(title);
         setYear(year);
     }
+
     public int getId() {
         return id;
     }
+
     public String getTitle() {
         return title;
     }
+
     public void setTitle(String title) {
         if (title == null || title.trim().isEmpty()) {
             throw new IllegalArgumentException("Title cannot be empty.");
         }
         this.title = title.trim();
     }
+
     public int getYear() {
         return year;
     }
+
     public void setYear(int year) {
         int currentYear = Year.now().getValue();
         if (year < 1450 || year > currentYear) {

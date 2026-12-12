@@ -56,9 +56,10 @@ public class Library {
         }
         return true;
     }
-    public boolean updateEBook(int id, String title, int year,
-                               String author, String genre, double fileSizeMB) {
+
+    public boolean updateEBook(int id, String title, int year, String author, String genre, double fileSizeMB) {
         LibraryItem found = getById(id);
+
         if (!(found instanceof EBook)) {
             return false;
         }
@@ -86,13 +87,16 @@ public class Library {
         }
         return true;
     }
+
     public ArrayList<LibraryItem> getAll() {
         return new ArrayList<>(items);
     }
+
     public void replaceAll(ArrayList<LibraryItem> newItems) {
         items.clear();
         items.addAll(newItems);
     }
+
     public ArrayList<LibraryItem> search(String keyword) {
         if (keyword == null || keyword.trim().isEmpty()) {
             return getAll();
