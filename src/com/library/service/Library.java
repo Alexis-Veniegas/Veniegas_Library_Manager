@@ -1,6 +1,7 @@
 package com.library.service;
 
 import com.library.model.Book;
+import com.library.model.EBook;
 import com.library.model.LibraryItem;
 
 import java.util.ArrayList;
@@ -55,7 +56,36 @@ public class Library {
         }
         return true;
     }
+    public boolean updateEBook(int id, String title, int year,
+                               String author, String genre, double fileSizeMB) {
+        LibraryItem found = getById(id);
+        if (!(found instanceof EBook)) {
+            return false;
+        }
+        EBook ebook = (EBook) found;
 
+        String oldTitle = ebook.getTitle();
+        int oldYear = ebook.getYear();
+        String oldAuthor = ebook.getAuthor();
+        String oldGenre = ebook.getGenre();
+        double oldSize = ebook.getFileSizeMB();
+
+        try {
+            ebook.setTitle(title);
+            ebook.setYear(year);
+            ebook.setAuthor(author);
+            ebook.setGenre(genre);
+            ebook.setFileSizeMB(fileSizeMB);
+        } catch (IllegalArgumentException e) {
+            ebook.setTitle(oldTitle);
+            ebook.setYear(oldYear);
+            ebook.setAuthor(oldAuthor);
+            ebook.setGenre(oldGenre);
+            ebook.setFileSizeMB(oldSize);
+            throw e;
+        }
+        return true;
+    }
     public ArrayList<LibraryItem> getAll() {
         return new ArrayList<>(items);
     }
@@ -68,9 +98,17 @@ public class Library {
         ArrayList<LibraryItem> results = new ArrayList<>();
         for (LibraryItem item : items) {
             boolean match = item.getTitle().toLowerCase().contains(k);
-            if (!match && item instanceof Book) {
-                match = ((Book) item).getAuthor().toLowerCase().contains(k);
+
+            String author = null;
+            if (item instanceof Book) {
+                author = ((Book) item).getAuthor();
+            } else if (item instanceof EBook) {
+                author = ((EBook) item).getAuthor();
             }
+            if (!match && author != null && author.toLowerCase().contains(k)) {
+                match = true;
+            }
+
             if (match) {
                 results.add(item);
             }

@@ -14,13 +14,14 @@ import java.util.ArrayList;
 
 public class MainFrame extends JFrame {
     private final Library library = new Library();
+    private final JComboBox<String> typeCombo = new JComboBox<>(new String[]{"Book", "E-Book"});
     private final JTextField titleField = new JTextField();
     private final JTextField authorField = new JTextField();
     private final JTextField yearField = new JTextField();
     private final JComboBox<String> genreCombo = new JComboBox<>(new String[]{
             "Fiction", "Non-Fiction", "Sci-Fi", "Fantasy", "Mystery",
             "Romance", "Biography", "History", "Other"});
-
+    private final JTextField fileSizeField = new JTextField();
     private final JTextField searchField = new JTextField(15);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
@@ -41,7 +42,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame() {
         setTitle("Veniegas' Library Manager");
-        setSize(900, 600);
+        setSize(900, 680);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
@@ -54,11 +55,14 @@ public class MainFrame extends JFrame {
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(buildButtonPanel(), BorderLayout.SOUTH);
         setupListeners();
+        updateFormForType();
         refreshTable();
     }
     private JPanel buildFormPanel() {
-        JPanel form = new JPanel(new GridLayout(4, 2, 5, 5));
-        form.setBorder(BorderFactory.createTitledBorder("Book Details"));
+        JPanel form = new JPanel(new GridLayout(6, 2, 5, 5));
+        form.setBorder(BorderFactory.createTitledBorder("Item Details"));
+        form.add(new JLabel("Type:"));
+        form.add(typeCombo);
         form.add(new JLabel("Title:"));
         form.add(titleField);
         form.add(new JLabel("Author:"));
@@ -67,6 +71,8 @@ public class MainFrame extends JFrame {
         form.add(yearField);
         form.add(new JLabel("Genre:"));
         form.add(genreCombo);
+        form.add(new JLabel("File size (MB):"));
+        form.add(fileSizeField);
         return form;
     }
     private JPanel buildButtonPanel() {
@@ -103,6 +109,10 @@ public class MainFrame extends JFrame {
             Book book = (Book) item;
             author = book.getAuthor();
             genre = book.getGenre();
+        } else if (item instanceof EBook) {
+            EBook ebook = (EBook) item;
+            author = ebook.getAuthor();
+            genre = ebook.getGenre();
         }
         String status = "-";
         if (item instanceof Borrowable) {
@@ -120,6 +130,7 @@ public class MainFrame extends JFrame {
         clearButton.addActionListener(e -> clearSearch());
         borrowButton.addActionListener(e -> borrowItem());
         returnButton.addActionListener(e -> returnItem());
+        typeCombo.addActionListener(e -> updateFormForType());
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 fillFormFromSelection();
@@ -138,14 +149,22 @@ public class MainFrame extends JFrame {
         String title = titleField.getText().trim();
         String author = authorField.getText().trim();
         String genre = (String) genreCombo.getSelectedItem();
-
         Integer year = readYear();
         if (year == null) {
             return;
         }
         try {
-            Book book = new Book(title, year, author, genre);
-            library.add(book);
+            LibraryItem item;
+            if (isEBookSelected()) {
+                Double size = readFileSize();
+                if (size == null) {
+                    return;
+                }
+                item = new EBook(title, year, author, genre, size);
+            } else {
+                item = new Book(title, year, author, genre);
+            }
+            library.add(item);
         } catch (IllegalArgumentException ex) {
             showError(ex.getMessage());
             return;
@@ -186,32 +205,51 @@ public class MainFrame extends JFrame {
         if (item == null) {
             return;
         }
-        titleField.setText(item.getTitle());
-        yearField.setText(String.valueOf(item.getYear()));
         if (item instanceof Book) {
             Book book = (Book) item;
+            typeCombo.setSelectedItem("Book");
             authorField.setText(book.getAuthor());
             genreCombo.setSelectedItem(book.getGenre());
-        } else {
-            authorField.setText("");
+        } else if (item instanceof EBook) {
+            EBook ebook = (EBook) item;
+            typeCombo.setSelectedItem("E-Book");
+            authorField.setText(ebook.getAuthor());
+            genreCombo.setSelectedItem(ebook.getGenre());
+            fileSizeField.setText(String.valueOf(ebook.getFileSizeMB()));
         }
+        titleField.setText(item.getTitle());
+        yearField.setText(String.valueOf(item.getYear()));
     }
     private void editItem() {
         LibraryItem selected = getSelectedItem();
         if (selected == null) {
             return;
         }
+        if ((selected instanceof EBook) != isEBookSelected()) {
+            showError("The Type in the form must match the selected item.");
+            return;
+        }
         Integer year = readYear();
         if (year == null) {
             return;
         }
+        String title = titleField.getText().trim();
+        String author = authorField.getText().trim();
+        String genre = (String) genreCombo.getSelectedItem();
         try {
-            boolean updated = library.update(selected.getId(),
-                    titleField.getText().trim(), year,
-                    authorField.getText().trim(),
-                    (String) genreCombo.getSelectedItem());
+            boolean updated;
+            if (selected instanceof EBook) {
+                Double size = readFileSize();
+                if (size == null) {
+                    return;
+                }
+                updated = library.updateEBook(selected.getId(), title, year,
+                        author, genre, size);
+            } else {
+                updated = library.update(selected.getId(), title, year, author, genre);
+            }
             if (!updated) {
-                showError("Only books can be edited with this form.");
+                showError("The item could not be updated.");
                 return;
             }
         } catch (IllegalArgumentException ex) {
@@ -312,6 +350,24 @@ public class MainFrame extends JFrame {
         }
         JOptionPane.showMessageDialog(this, item.getDetails(),
                 "Item Details", JOptionPane.INFORMATION_MESSAGE);
+    }
+    private boolean isEBookSelected() {
+        return "E-Book".equals(typeCombo.getSelectedItem());
+    }
+    private void updateFormForType() {
+        boolean ebook = isEBookSelected();
+        fileSizeField.setEnabled(ebook);
+        if (!ebook) {
+            fileSizeField.setText("");
+        }
+    }
+    private Double readFileSize() {
+        try {
+            return Double.parseDouble(fileSizeField.getText().trim());
+        } catch (NumberFormatException ex) {
+            showError("File size must be a number (for example 4.5).");
+            return null;
+        }
     }
     private Integer readYear() {
         try {
