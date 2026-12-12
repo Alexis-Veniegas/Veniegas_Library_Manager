@@ -89,7 +89,10 @@ public class Library {
     public ArrayList<LibraryItem> getAll() {
         return new ArrayList<>(items);
     }
-
+    public void replaceAll(ArrayList<LibraryItem> newItems) {
+        items.clear();
+        items.addAll(newItems);
+    }
     public ArrayList<LibraryItem> search(String keyword) {
         if (keyword == null || keyword.trim().isEmpty()) {
             return getAll();
